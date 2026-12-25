@@ -1,4 +1,4 @@
-/* 離職去種田：畫面和操作。規則在 core.js，農場在 world.js，圖在 art.js */
+/* 離職去種田：畫面和操作。規則在 core.js，立體農場在 world.js，分頁裡的圖示在 art.js */
 {
 const $=i=>document.getElementById(i),KEY='quit-farm-v2',FARM=window.FW||{};
 const fmt=x=>{if(!(x<1e300))return'∞';if(x<10)return(Math.floor(x*10)/10).toString();if(x<1e4)return Math.floor(x).toLocaleString('en');const q=['','萬','億','兆','京','垓','秭','穰','溝','澗','正','載'],k=Math.min(q.length-1,Math.floor(Math.log10(x)/4)),y=x/Math.pow(1e4,k);return(y<10?y.toFixed(2):y<100?y.toFixed(1):Math.floor(y).toLocaleString('en'))+q[k]};
@@ -122,11 +122,11 @@ function go(to,ending){const from=S.at,done=from<4&&S.best<=from&&stood();if(!mo
  else news('重新開始','收入加成變成 '+X(fameX())+'。')}
 /* 結局 */
 const TALE=['你開著那台藍綠色小貨車回到雲林。後面是四個地方的土，褲管上也是。','地主在田邊等你，這次不是來收租。他說：「我兒子不種。你要的話，算你便宜。」','簽名的時候，你的手機響了。是前主管。你讓它響完。','三月，田裡來了第一個學徒。他領完年終，離職了。你認得他，他以前坐你隔壁。','你問他會種什麼。他想了想：「地瓜葉？」','你點點頭。「好，那個種不死。」'];
-function finale(i=0){$('app').classList.add('look');$('tale').hidden=false;set($('tt'),TALE[i]);$('tn').textContent=i<TALE.length-1?'繼續':'回去種田';$('tn').onclick=()=>{if(i<TALE.length-1)return finale(i+1);$('tale').hidden=true;$('app').classList.remove('look');box('離職去種田，完',`從離職到現在，你收成了 ${int(S.hv)} 次，搬了 ${S.moves} 次家。<br><br>接下來是你自己的地，可以一直種下去。四種招牌作物的收入都是 ×3。也可以隨時搬回任何一個地方。`)}}
+function finale(i=0){$('app').classList.add('look');FARM.ok&&FARM.size();$('tale').hidden=false;set($('tt'),TALE[i]);$('tn').textContent=i<TALE.length-1?'繼續':'回去種田';$('tn').onclick=()=>{if(i<TALE.length-1)return finale(i+1);$('tale').hidden=true;$('app').classList.remove('look');FARM.ok&&FARM.size();box('離職去種田，完',`從離職到現在，你收成了 ${int(S.hv)} 次，搬了 ${S.moves} 次家。<br><br>接下來是你自己的地，可以一直種下去。四種招牌作物的收入都是 ×3。也可以隨時搬回任何一個地方。`)}}
 
 /* 設定 */
 const seg=(id,a,cur,f)=>{$(id).innerHTML=a.map(([v,t])=>`<button data-v="${v}" aria-pressed="${v==cur()}">${t}</button>`).join('');$(id).onclick=e=>{const b=e.target.closest('[data-v]');if(!b)return;f(+b.dataset.v);seg(id,a,cur,f)}};
-const quality=()=>{FARM.low=low};
+const quality=()=>{if(FARM.ok){FARM.low=low;FARM.size()}};
 /* 音樂：0 關 1 小 2 中 3 大。關掉再開，會回到上次的音量 */
 let mus=2,lastMus=2,amb=1,ps=1;const num=(k,d)=>{const v=get(KEY+k);return v===null||!(+v>=0)?d:+v},tune=()=>{window.MU?.set(mus,amb);$('tune').classList.toggle('off',!mus);$('ns').toggleAttribute('hidden',!!mus);$('tune').setAttribute('aria-pressed',!!mus);put(KEY+'-mus',mus);put(KEY+'-amb',amb)};
 const setMus=v=>{if(v)lastMus=v;mus=v;tune();window.MU?.wake()};$('tune').onclick=()=>{setMus(mus?0:lastMus);news(mus?'音樂開':'音樂關')};
@@ -138,19 +138,26 @@ $('exp').onclick=()=>{save();$('code').value=btoa(JSON.stringify(S));$('code').s
 $('imp').onclick=()=>{try{const d=JSON.parse(atob($('code').value.trim()));if(!valid(d))throw 0;adopt(d);test=false;seen=Date.now();stg=stage();save();news('已讀取存檔');$('set').hidden=true;draw()}catch(e){news('代碼不完整','請重新複製一次。')}};
 let arm=0;$('wipe').onclick=()=>{if(arm){clearTimeout(arm);arm=0;test=false;S=fresh();S.plots.forEach(plant);stg=1;grAt=performance.now()+3e4;$('wipe').textContent='全部重來';save();$('set').hidden=true;show(0)}else{$('wipe').textContent='再按一次確認';arm=setTimeout(()=>{arm=0;$('wipe').textContent='全部重來'},3000)}};
 
-/* 農場操作：點田、點動物、點狐狸 */
-$('gl').addEventListener('click',e=>{if(!FARM.ok)return;const b=$('gl').getBoundingClientRect();tapAt(e.clientX-b.left,e.clientY-b.top,e.target)});
+/* 農場操作：點、拖、兩指 */
+{const P=new Map();let mv=0,d0=0;const c=$('gl'),xy=e=>{const b=c.getBoundingClientRect();return[e.clientX-b.left,e.clientY-b.top]};
+ c.addEventListener('pointerdown',e=>{if(!FARM.ok)return;try{c.setPointerCapture(e.pointerId)}catch(x){}P.set(e.pointerId,xy(e));if(P.size===1)mv=0;if(P.size===2){const[a,b]=[...P.values()];d0=Math.hypot(a[0]-b[0],a[1]-b[1]);mv=99}});
+ c.addEventListener('pointermove',e=>{const a=P.get(e.pointerId);if(!a)return;const n=xy(e),dx=n[0]-a[0],dy=n[1]-a[1];P.set(e.pointerId,n);if(P.size===2){const[p,q]=[...P.values()],d=Math.hypot(p[0]-q[0],p[1]-q[1]);FARM.zoomBy(d/d0);d0=d;return}mv+=Math.hypot(dx,dy);if(mv>9)FARM.turn(dx,dy)});
+ const end=e=>{const a=P.get(e.pointerId);if(!a)return;P.delete(e.pointerId);if(e.type==='pointerup'&&mv<=9)tapAt(...a)};c.addEventListener('pointerup',end);c.addEventListener('pointercancel',end);c.addEventListener('wheel',e=>{e.preventDefault();FARM.ok&&FARM.zoomBy(e.deltaY<0?1.1:.91)},{passive:false})}
+/* 田上的狀況泡泡：浮在立體田上，點泡泡跟點田一樣 */
+const PBI={dry:'<svg viewBox="-10 -12 20 20"><path d="M0-9Q6-1 6 2A6 6 0 0 1-6 2Q-6-1 0-9Z" fill="#2f94d0"/></svg>',bug:'<svg viewBox="-12 -8 24 14"><g fill="#5fae45"><circle cx="-6" cy="0" r="3.2"/><circle cx="-1" cy="-1" r="3.4"/><circle cx="4" cy="0" r="3.4"/></g><circle cx="8" cy="-2" r="3" fill="#3f8f3f"/><circle cx="9" cy="-3" r=".9" fill="#1d1d1d"/></svg>'};
+$('pb').addEventListener('click',e=>{const b=e.target.closest('[data-f]');if(!b)return;const i=+b.dataset.f,q=FARM.at(i)||[0,0];tapAt(q[0],q[1]+20,null,i)});
+function bubbles(){const h=S.plots.map((p,i)=>p.pb?`<button class="pbb" data-f="${i}" aria-label="第 ${i+1} 塊田${PB[p.pb].n}">${PBI[p.pb]}</button>`:'').join('');set($('pb'),h);if(!FARM.ok)return;$('pb').querySelectorAll('[data-f]').forEach(b=>{const q=FARM.at(+b.dataset.f);if(q)b.style.transform=`translate(${q[0]|0}px,${q[1]|0}px) translate(-50%,-100%)`})}
 const TIP={dry:['這塊田缺水了','夏天中午葉子垂下來，多半是缺水。澆水挑清晨或傍晚，中午澆，水很快就蒸發掉了。'],bug:['這塊田有蟲','葉菜最常見的是紋白蝶的幼蟲，也就是菜蟲。翻過葉子看背面，常會看到蟲和卵，量少的話用手抓掉就好。']};
 let wetN=0;
-function tapAt(x,y,el){const h=FARM.hit(el);if(!h)return;
+function tapAt(x,y,el,fi){const h=fi!==undefined?{field:fi}:FARM.hit(x,y);if(!h)return;
  if(h.guest){const g=meet();if(!g)return;const a=AN.find(a=>a[0]===g.id);snd('guest');joy();save();draw();if(g.first)talk(`${anPic(g.id,'hero')}<h2 id="kt">遇見${a[1]}了</h2><p>${a[2]}</p><p>禮物：$${fmt(g.c)}，知識點 +${g.k}</p>`,[['記起來','',hush]]);else news(a[1]+'又來了',`$${fmt(g.c)}，知識點 +${g.k}`);return}
  if(h.field!==undefined&&S.plots[h.field]){const p=S.plots[h.field],r=fix(h.field),q=[x,y-14],n=performance.now();
   if(r===-1){if(n-wetN>700){wetN=n;snd('empty');pop('巡田次數用完了，等一下',q,'w')}return}
   if(!r){if(n-wetN>500){wetN=n;pop(`${C[p.c].n}　長了 ${Math.floor(Math.min(1,p.g)*100)}%`,q)}return}
-  FARM.fix(h.field);snd('water');pop(r.k==='dry'?'補好水了':'抓完蟲了',q,'w');save();draw();if(r.first)box(TIP[r.k][0],TIP[r.k][1]+'<br><br>知識點 +1');return}
+  FARM.water(h.field);snd('water');pop(r.k==='dry'?'補好水了':'抓完蟲了',q,'w');save();draw();if(r.first)box(TIP[r.k][0],TIP[r.k][1]+'<br><br>知識點 +1');return}
  if(h.fox){joy();chat(1);return}if(h.shop!==undefined&&S.sh[h.shop]){FARM.shake('shop',h.shop);const t=S.sh[h.shop];news(SHOP[C[h.shop].id].slice(0,t).map(q=>q[0]).join('、'),[...Array(t)].map((_,i)=>shopD(h.shop,i)).join('。')+'。');return}
  if(h.site&&h.site!=='house'&&h.site!=='pond'){const x=U.find(q=>q.id===h.site);if(x&&u(x.id)){FARM.shake(h.site);news(x.n+(x.max>1?' '+u(x.id)+' 級':''),x.d+'。')}}}
-$('look').onclick=()=>{const on=$('app').classList.toggle('look');if(on)news('看風景','再按一次回去。')};
+$('look').onclick=()=>{const on=$('app').classList.toggle('look');if(FARM.ok){FARM.reset();if(on)FARM.zoomBy(1.2);FARM.size()}if(on)news('拖著轉，兩指放大')};
 $('can').onclick=()=>{const n=S.plots.filter(p=>p.pb).length;news(n?`田裡有 ${n} 個狀況`:'田裡都沒事',n?'點冒泡泡的田，狐狸會去處理。':`巡田次數剩 ${S.pt} 次，每 ${PTS} 秒回一次。`)};
 
 /* 狐狸說話 */
@@ -184,10 +191,10 @@ function draw(){const k=mon(),st=stage(),pm=perMonth();set($('v0'),VER+(test?' �
 
 /* 主迴圈 */
 let p0=0,acc=0,sv=0,sl=0,ga=0,stg=1,wasMeet=false,pbSeen=0;
-const view=()=>{return{at:S.at,mon:mon(),rain:rainy(),storm:S.typT>S.mo||S.ev==='typ',plots:S.plots.map(p=>({c:p.c,g:p.g,pb:p.pb})),u:S.u,sh:S.sh,guest:S.vi?.id||null,day:(S.tm/110+.38)%1,look:$('app').classList.contains('look')}};
+const view=()=>{return{at:S.at,mon:mon(),rain:rainy(),storm:S.typT>S.mo||S.ev==='typ',plots:S.plots.map(p=>({c:p.c,g:p.g,pb:p.pb,fast:speed()/MS*SPD[suit(p.c)]*pbG(p)/C[p.c].w>.9})),u:S.u,sh:S.sh,guest:S.vi?.id||null,day:(S.tm/110+.38)%1,look:$('app').classList.contains('look')}};
 function settle(now){const s=(now-seen)/1e3;seen=now;if(s<1)return;quiet=true;const d=offline(s);quiet=false;if(s>90&&S.intro){const h=Math.floor(s/3600),n=Math.floor(s%3600/60);box('你回來了',`離開 ${h?h+' 小時 ':''}${n} 分，田裡照常收成。<b class="big">+$${fmt(d)}</b>${s>43200?'最多累積 12 小時。':''}`,[['下田','',hush]]);save()}draw()}
 function frame(t){requestAnimationFrame(frame);const dt=Math.min(.25,(t-p0)/1e3||0);p0=t;const now=Date.now();if(now-seen>1500)settle(now);else{seen=now;if(S.intro)tick(dt,true)}
- ga+=dt;if(FARM.ok&&!document.hidden&&ga>(low?.062:.03)&&$('set').hidden){FARM.paint(ga,view());ga=0;const q=FARM.guestAt(),h=$('hey');h.hidden=!q;if(q){set(h,(AN.find(a=>a[0]===S.vi?.id)||[])[1]+'來了');h.style.transform=`translate(${q[0]}px,${q[1]}px) translate(-50%,-100%)`}const s=$('say'),on=t<sayT;s.hidden=!on;if(on){const f=FARM.foxAt(),w=$('gl').clientWidth;s.style.transform=`translate(${Math.max(90,Math.min(w-90,f[0]))}px,${Math.max(105,f[1])}px) translate(-50%,-100%)`}}
+ ga+=dt;if(FARM.ok&&!document.hidden&&ga>(low?.062:.03)&&$('set').hidden){FARM.paint(ga,view());ga=0;bubbles();const q=FARM.guestAt(),h=$('hey');h.hidden=!q;if(q){set(h,(AN.find(a=>a[0]===S.vi?.id)||[])[1]+'來了');h.style.transform=`translate(${q[0]}px,${q[1]}px) translate(-50%,-100%)`}const s=$('say'),on=t<sayT;s.hidden=!on;if(on){const f=FARM.foxAt(),w=$('gl').clientWidth;s.style.transform=`translate(${Math.max(90,Math.min(w-90,f[0]))}px,${Math.max(105,f[1])}px) translate(-50%,-100%)`}}
  acc+=dt;sv+=dt;sl+=dt;if(acc>.2){acc=0;draw()}if(sl>1){sl=0;{const v=view();window.MU?.state({at:v.at,rain:v.rain,storm:v.storm,night:Math.abs(v.day-.5)>.39,kinds:kinds()})}helper();reopen();rollGuest();if(t>tl)chat();const n=mail();if(n.length){news(n[0][1],n[0][2])}if(stage()>stg){stg=stage();if(stg===2)news('加入產銷班了','「農場」多了集貨場、幫手和冷藏車。');if(stg===3)news('可以做自己的品牌了','「農場」多了蔬菜箱、品牌和自動灑水塔。')}else stg=stage();
   if($('talk').hidden&&$('set').hidden&&$('tale').hidden){if(!S.intro)intro()}
   if(S.meet&&!wasMeet)news(HALF[S.meet.h].n+'的播種會議','這半年種什麼，點右上角的「播種會議」決定。');if(!S.meet&&wasMeet&&S.plan.auto)news('播種會議結束了','這半年照幫你排的種。');wasMeet=!!S.meet;
@@ -195,7 +202,7 @@ function frame(t){requestAnimationFrame(frame);const dt=Math.min(.25,(t-p0)/1e3|
  if(sv>8){sv=0;save()}}
 document.addEventListener('visibilitychange',()=>{if(document.hidden)save();else draw()});addEventListener('pagehide',save);
 function start(d){let s=d&&valid(d.S)?d.S:null;if(!s)try{const l=JSON.parse(get(KEY));if(valid(l))s=l}catch(e){}if(s){adopt(s);seen=Math.min(S.t||Date.now(),Date.now())}else S.plots.forEach(plant);
- mus=Math.min(3,num('-mus',2));lastMus=mus||2;amb=num('-amb',1)?1:0;sfx=num('-sfx',1)?1:0;tune();low=get(KEY+'-low')==='1';ps=num('-ps',1)?1:0;$('app').classList.toggle('nops',!ps);FARM.low=low;if(!FARM.init||!FARM.init($('gl')))news('這台裝置畫不出農場','遊戲照常可以玩。');wasMeet=!!S.meet;
+ mus=Math.min(3,num('-mus',2));lastMus=mus||2;amb=num('-amb',1)?1:0;sfx=num('-sfx',1)?1:0;tune();low=get(KEY+'-low')==='1';ps=num('-ps',1)?1:0;$('app').classList.toggle('nops',!ps);FARM.low=low;if(!FARM.init||!FARM.init($('gl')))news('這台裝置畫不出立體農場','遊戲照常可以玩。');new ResizeObserver(()=>FARM.ok&&FARM.size()).observe($('gl'));wasMeet=!!S.meet;
  grAt=performance.now()+2e4;tl=performance.now()+9e3;stg=stage();show(0);requestAnimationFrame(frame)}
 const hot=window.claude?.hot;hot?.snapshot?.(()=>{save();return test?{}:{S}});if(hot?.ready)hot.ready(start);else start(hot?.data??{});
 }
