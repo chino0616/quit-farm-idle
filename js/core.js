@@ -1,0 +1,231 @@
+/* 離職去種田：規則與數值。要調平衡只改這個檔案，畫面在 ui.js，3D 在 world.js */
+const VER='v1.2',MS=30; // MS：遊戲裡一個月是幾秒
+const m=(...a)=>a;
+/* b 每收基礎收入 w 幾個月收一次 c 解鎖價 su 適合度:月份 1~12，2 當季 1 普通 0 反季 pk 盛產月 sp 買得到的月份 */
+const C=[
+{id:'sweet',n:'地瓜葉',b:34,w:1,c:0,leaf:1,su:'112222222221',pk:m(3,4,5,6,7,8,9,10,11),sp:'1~12 月',fact:'你種的其實不是地瓜。市面上的地瓜葉，是專門種來吃葉子的品種，一般地瓜的葉子纖維比較粗。1998 年選育的台農 71 號，就是為了補夏天颱風季的缺菜。',pick:'葉子翠綠完整、沒有枯黃，梗有彈性、不會太硬。',bad:['葉子發黃了','葉子軟垂、有破洞','梗又粗又老'],src:['農試所選育資料','https://kmweb.moa.gov.tw/redirect_files.php?id=160342']},
+{id:'water',n:'空心菜',b:40,w:1,c:180,leaf:1,su:'001222222110',pk:m(4,5,6,7,8,9),sp:'3~12 月',fact:'喜歡又濕又熱，蟲害也少，夏天種它最省心。雲林是旱田空心菜最大的產地，西螺種得最多。',pick:'葉片完整、青綠沒黃斑，莖不要過長。',bad:['葉子有黃斑','莖太長，節上冒出嫩芽，老了'],src:['農業部食農平臺','https://fae.moa.gov.tw/map/food_item.php?type=AS03&id=80']},
+{id:'cabbage',n:'高麗菜',b:200,w:2.5,c:700,leaf:1,su:'222210001222',pk:m(10,11,12,1,2,3,4,5),sp:'全年',fact:'結球的時候怕熱，太熱會包不緊，甚至不結球。冬天大家都在二期稻收完後搶種，量一多價格就崩，是最常產銷失衡的菜。',pick:'葉子薄而鮮亮、梗嫩、球體蓬鬆，不必挑最重最硬的。',bad:['又硬又緊、葉色暗沉','外葉枯黃有爛斑'],src:['農業部食農教材','https://fae.moa.gov.tw/files/kids_edu_material/2074/A001_2.pdf']},
+{id:'loofah',n:'絲瓜',b:190,w:2,c:3000,su:'001222222110',pk:m(5,6,7,8,9),sp:'3~11 月',fact:'夏天的主角，水分多，煮熟又軟又甜。冬天太冷，長得慢也不太開花。',pick:'外皮深綠、紋路明顯、沒有傷，蒂頭還沒乾掉，拿起來有重量。',bad:['顏色偏淺偏白','外皮有碰傷','蒂頭乾掉，放很久了'],src:['早安健康引《餐桌上的蔬菜百科》','https://edh.tw/articles/zHqb7mN/2']},
+{id:'napa',n:'大白菜',b:270,w:2,c:9000,leaf:1,su:'222100001222',pk:m(11,12,1,2,3),sp:'8~4 月',fact:'喜歡涼涼的天氣，冬天又脆又甜，也最便宜。放陰涼處直立擺著，冬天常溫可以撐一個星期。',pick:'包得緊實、頂端不外翻，葉緣翠綠沒有枯萎。',bad:['頂端散開外翻','葉緣褐色枯掉'],src:['農業部食農教材','https://fae.moa.gov.tw/redirect_files.php?id=40391']},
+{id:'cauli',n:'花椰菜',b:420,w:2,c:30000,su:'222100001222',pk:m(11,12,1,2,3,4),sp:'全年',fact:'種下去約 50 到 60 天就能收。天氣太熱很難長出花球。盛產賣不完時，農家會切小朵曬成花椰菜乾，炒肉、煮排骨湯都香。',pick:'花球密合、潔白沒有斑，梗是淡青到綠色。',bad:['花球散開，太晚收了','花球有褐色汙斑','梗發黃'],src:['農業部食農平臺','https://fae.moa.gov.tw/theme_data.php?theme=topics&sub_theme=knowledge&id=3863']},
+{id:'tomato',n:'番茄',b:1000,w:3,c:120000,su:'222110001222',pk:m(12,1,2,3),sp:'全年',fact:'全年都買得到，但涼一點的季節結得比較好。夏天高溫多雨，照顧起來特別累。',pick:'大顆的挑圓潤飽滿，肩膀還帶青綠、底部已經轉紅；沒有壓傷或皺縮。',bad:['壓傷、表皮皺縮','果形歪、有裂痕'],src:['農業部食農平臺','https://fae.moa.gov.tw/theme_data.php?id=29&sub_theme=knowledge&theme=topics']},
+{id:'onion',n:'洋蔥',b:2900,w:4.5,c:6e5,dry:1,su:'221000001222',pk:m(1,2,3,4),sp:'1~9 月',fact:'冬天種的作物，要顧好幾個月，但收成後耐放。最怕泡水。',pick:'外表光滑、球形完整，捏起來結實，沒有發芽或長鬚根。',bad:['發芽了','長出鬚根','捏起來軟軟的'],src:['農業部食農教材','https://fae.moa.gov.tw/files/kids_edu_material/2074/A001_2.pdf']},
+{id:'garlic',n:'蒜頭',b:7000,w:5.5,c:3e6,dry:1,su:'221000001222',pk:m(3,4),sp:'3~11 月（乾蒜）',fact:'中秋後種，隔年三、四月收，一年只有一次，通常趕在清明前避開春雨。全台約九成的蒜頭來自雲林。烘乾後通風存放，可以放將近半年。',pick:'蒜瓣摸起來硬、外膜光亮，沒有發芽。',bad:['發芽了','乾癟、有褐斑'],src:['農業部食農教材','https://fae.moa.gov.tw/files/topics/5012/A02_1.pdf']},
+{id:'scallion',n:'三星蔥',b:16000,w:3,c:2e7,at:1,su:'222211111222',pk:m(12,1,2,3),sp:'全年',fact:'「三星蔥」是品牌，品種大多是四季蔥。宜蘭農友用自己研發的植蔥器把苗種得很深，蔥白可以長到 18 到 20 公分，大約是一般南部蔥的兩倍。根很怕泡水，豪雨時要趕快排水。',pick:'蔥白粗長、結實挺直，葉子翠綠完整，沒有開花。',bad:['葉尖枯黃','蔥白短，整把軟軟的'],src:['農業部食農教材','https://fae.moa.gov.tw/redirect_files.php?id=119978']},
+{id:'cocoa',n:'可可',b:90000,w:5,c:4e8,at:2,su:'222122221222',pk:m(10,11,12,1,2,3,5,6,7,8),sp:'10~3 月、5~8 月',fact:'檳榔吃的人變少，屏東農民開始把可可種在檳榔樹下，剛好可以遮陰。果莢剖開取出豆子，還要發酵、日曬、烘焙、脫殼、研磨，才會變成巧克力。',pick:'果莢完整，表面沒有黑斑和蟲咬的痕跡。',bad:['有黑斑，得了黑腐病','表面坑坑疤疤，被蟲咬過'],src:['農業部食農教材','https://fae.moa.gov.tw/files/topics/5015/A02_1.pdf']},
+{id:'tea',n:'茶葉',b:320000,w:4,c:8e9,at:3,su:'112211122122',pk:m(3,4,8,9,11,12),sp:'春茶、秋茶、冬茶',fact:'全台的茶園有一半以上在南投。採茶的標準是「一心二葉」：一個嫩芽加兩片葉子。最好在早上十點到下午三點採，避開雨水和露水。',pick:'一個嫩芽帶兩片葉子，顏色鮮綠、葉片柔軟。',bad:['只有老葉，沒有嫩芽','葉緣受傷變紅褐色'],src:['農業部食農教材','https://fae.moa.gov.tw/redirect_files.php?id=17976']}];
+/* at：到第幾個地方才學得到。SIG：那個地方的招牌作物，在當地收入 ×3 */
+/* 節奏旋鈕：B 是每塊田每個月的基礎收入，LG 是每級漲價的倍數 */
+const B=[30, 22, 22, 28, 40, 60, 110, 250, 700, 2200, 11000, 70000],LG=1.21;
+C.forEach((c,i)=>{c.su=[...c.su].map(Number);c.lc=Math.max(30,c.c*.12);c.b=B[i]*c.w});
+const CN=C.length,ci=id=>C.findIndex(c=>c.id===id);
+
+/* 地方：一個地方一條規則。need 是「站穩腳步」要的累計收入 */
+const PL=[
+{n:'雲林',sig:'garlic',need:1e7,rule:'一望無際的平地，什麼都能種。',ruleS:'沒有特別的限制',gift:'搬家後，幫手第一天就來上班',
+ done:'地主把鑰匙收回去，又塞給你一袋蒜頭：「你比上一個撐得久。久很多。」'},
+{n:'宜蘭',sig:'scallion',need:1e12,rule:'一年下半年的雨。雨天不用澆水，長得比平常快很多，但洋蔥和蒜頭怕泡水，收入減半。',ruleS:'雨多：雨天生長 ×1.6，洋蔥蒜頭收入減半',gift:'搬家後，一開始就有 5 塊田',
+ done:'蔥農阿姨說你洗蔥的樣子終於像樣了。她把那支植蔥器借你帶走，沒說什麼時候要還。'},
+{n:'屏東',sig:'cocoa',need:3e16,rule:'夏天特別長。怕冷的菜幾乎全年當季，怕熱的菜只有 12 到 2 月能好好長。澆水效果加倍。',ruleS:'夏天長：怕熱的菜只剩 12～2 月當季，澆水加倍',gift:'搬家後，蓋過的店會自動開回來',
+ done:'第一批巧克力做得有點苦。可可班的大哥吃完一整片，說：「苦的才記得住。」'},
+{n:'南投',sig:'tea',need:2e21,rule:'山上夏天也涼，高麗菜、白菜一年四季都當季。坡地難走，生長慢三成，但高山菜價格是平地的兩倍。',ruleS:'高山：冬天的菜全年當季，生長 ×0.7，售價 ×2',gift:'結局',
+ done:'採茶阿姨在你的茶簍上綁了一條布，說這樣才不會拿錯。你發現自己已經算是這裡的人了。'}];
+const HOME={n:'自己的地',rule:'這塊地是你的了。四個地方學到的都用得上，招牌作物全部 ×3。',ruleS:'四種招牌作物收入都是 ×3'};
+
+/* 店：作物到 25 級和 100 級各能開一間。搬家後要重開。e：[動到什麼, 倍率] */
+const SHOP={sweet:[['麵店燙青菜','own',2],['便當店','leaf',1.5]],water:[['熱炒店','own',2],['涼拌菜攤','water',2]],cabbage:[['水煎包攤','own',2],['泡菜坊','glut',.5]],loofah:[['絲瓜麵線攤','own',2],['菜瓜布工作室','all',1.25]],napa:[['火鍋店','own',2],['酸白菜坊','leaf',1.5]],cauli:[['花椰菜乾','own',2],['冷凍蔬菜廠','all',1.25]],tomato:[['切盤番茄攤','own',2],['番茄醬工廠','all',1.3]],onion:[['炸洋蔥圈','own',2],['濃湯館','speed',1.25]],garlic:[['蒜酥行','own',2],['黑蒜頭工坊','all',1.5]],scallion:[['蔥油餅攤','own',3],['青蔥醬工坊','all',1.4]],cocoa:[['巧克力工坊','own',3],['巧克力冰店','all',1.5]],tea:[['茶行','own',3],['茶園民宿','all',1.6]]};
+const SHLV=[25,100],shopD=(c,t)=>{const[,k,x]=SHOP[C[c].id][t];return k==='own'?`${C[c].n}收入 ×${x}`:k==='leaf'?`所有葉菜收入 ×${x}`:k==='all'?`所有作物收入 ×${x}`:k==='speed'?`所有作物生長 ×${x}`:k==='water'?'水壺容量 ×2，裝水也快一倍':'賣太多時，跌價減半'};
+
+const U=[
+{id:'land',n:'多租一塊田',d:'多一塊田，馬上種滿',f:l=>[0,0,350,2500,15000,1e5,7e5,5e6,4e7][l],max:9},
+{id:'soil',n:'堆肥舍',d:'所有作物生長 ×1.1',f:l=>220*Math.pow(4,l),max:40},
+{id:'drain',n:'排水溝',d:'颱風和豪雨的損失減少三成',f:l=>1800*Math.pow(9,l),max:3},
+{id:'mk',n:'集貨場',d:'一起分級、一起談價，所有作物收入 ×1.15',f:l=>2500*Math.pow(5,l),max:60,st:2},
+{id:'help',n:'請幫手',d:'自動升級主力作物，每次最多花手上的一成',f:()=>15000,max:1,st:2},
+{id:'trace',n:'產銷履歷',d:'買家掃得到來源，所有作物收入 ×1.3',f:()=>60000,max:1,st:2},
+{id:'cold',n:'冷藏車',d:'可以分批出貨，賣太多時跌價減半',f:()=>1.6e5,max:1,st:2},
+{id:'green',n:'溫網室',d:'反季作物也能長到「普通」',f:()=>3.5e5,max:1,st:2},
+{id:'sense',n:'自動灑水塔',d:'手機看土壤濕度，所有作物生長 ×1.25',f:l=>5e5*Math.pow(18,l),max:8,st:3},
+{id:'box',n:'蔬菜箱訂閱',d:'每月配送。一個月收成 4 種菜以上，訂戶會變多',f:()=>8e5,max:1,st:3},
+{id:'brand',n:'自有品牌',d:'訂戶上限 ×2',f:l=>1.2e6*Math.pow(2.9,l),max:30,st:3}];
+const STAGE=['','菜鳥租地','加入產銷班','自有品牌'],NEED=[0,0,8000,6e5];
+
+const fresh=()=>({v:1,cash:0,tot:0,mo:2,plots:[{s:0,w:0,c:0,g:0,q:0},{s:0,w:0,c:0,g:0,q:0}],lv:C.map((_,i)=>i?0:1),u:{land:2},pe:[],vis:[],subs:0,ev:null,evAt:0,gr:null,eye:C.map(()=>0),hv:0,log:[],unread:0,goal:0,typ:0,intro:0,seeds:0,snd:0,buy:1,kp:0,rs:{},wt:12,main:0,sum:[0],win:[0],t:Date.now(),
+ // v1.0 新增
+ hc:C.map(()=>0),sh:C.map(()=>0),shE:C.map(()=>0),seen:C.map((_,i)=>i?0:1),fame:0,moves:0,at:0,best:0,end:0,auto:1,an:{},vi:null,viAt:0,life:0,g2:0,tm:0});
+let S=fresh(),onSell=null;
+const u=k=>S.u[k]||0,rs=k=>S.rs[k]||0,mon=()=>Math.floor(S.mo)%12,stage=()=>S.tot>=NEED[3]?3:S.tot>=NEED[2]?2:1;
+const place=()=>S.end&&S.at===4?HOME:PL[S.at],at=n=>S.at===n;
+const known=c=>(C[c].at||0)<=Math.max(S.best,S.at===4?3:S.at);
+
+/* 天氣和季節 */
+const rainy=(k=mon())=>k===4||k===5||S.typT>S.mo||at(1)&&(k>=8||k===0);
+const suit=(c,k=mon())=>{let v=C[c].su[k];if(C[c].at===undefined||C[c].at!==S.at){if(at(2)){const warm=C[c].su[6]===2;v=warm?2:k===11||k<2?2:Math.min(v,1)}if(at(3)&&C[c].su[0]===2)v=2}return u('green')?Math.max(1,v):v};
+const SPD=[.5,.8,1],QUA=[.25,.75,1],PRI=[1.5,1.25,1];
+
+/* 倍率。每個名詞只代表一個數字 */
+const shopX=k=>{let x=1;SHN.forEach(([c,t,q])=>{if(q[1]===k&&S.sh[c]>t)x*=q[2]});return x},SHN=C.flatMap((c,i)=>SHOP[c.id].map((q,t)=>[i,t,q]));
+const PAGE=[['作物',()=>S.seen.reduce((a,b)=>a+b,0),CN],['店',()=>S.shE.reduce((a,b)=>a+b,0),CN*2],['動物',()=>Object.keys(S.an).length,8],['地方',()=>S.best,4]];
+const pageX=()=>Math.pow(1.2,PAGE.filter(p=>p[1]()>=p[2]).length);
+const fameX=(f=S.fame)=>1+.05*f;
+const practice=c=>Math.pow(1+S.hc[c]/12,.4+.02*rs('prac')); // 熟練
+const speed=()=>Math.pow(1.08,rs('soil'))*Math.pow(1.1,u('soil'))*Math.pow(1.25,u('sense'))*shopX('speed')*(rainy()?(at(1)?1.6:1.2):1)*(at(3)?.7:1);
+const inMonth=c=>C[c].pk.includes(new Date().getMonth()+1);
+const evx=c=>S.pe.reduce((a,e)=>S.mo<e.till&&(e.c==='all'||e.c==='leaf'&&C[c].leaf||e.c===C[c].id)?a*e.x:a,1);
+const glut=()=>.2*(u('cold')?.5:1)*shopX('glut'); // 同一種每多種一塊，跌價多少
+const nOf=c=>S.plots.reduce((a,p)=>a+(p.c===c),0),kinds=()=>new Set(S.plots.map(p=>p.c)).size;
+const VAR=.15,varX=(k=kinds())=>1+VAR*(k-1); // 菜色：現在種幾種
+const price=c=>PRI[suit(c)]*evx(c)/(1+Math.max(0,nOf(c)-1)*glut())*(inMonth(c)?1.1:1);
+const sigX=c=>S.at===4?(PL.some(p=>p.sig===C[c].id)?3:1):PL[S.at].sig===C[c].id?3:1;
+const perLv=l=>l*Math.pow(2,Math.floor(l/25));
+const base=c=>C[c].b*perLv(S.lv[c])*practice(c)*Math.pow(1.08,rs('mkt'))*Math.pow(1.15,u('mk'))*(u('trace')?1.3:1)*(S.eye[c]>=3?1.25:1)*(S.sh[c]?SHOP[C[c].id][0][2]:1)*(C[c].leaf?shopX('leaf'):1)*shopX('all')*sigX(c)*(at(1)&&C[c].dry?.5:1)*(at(3)?2:1)*fameX()*pageX()*varX();
+const same=p=>p.s===p.w?.8:1;
+const plotPay=p=>base(p.c)*price(p.c)*QUA[suit(p.c)]*same(p)*SPD[suit(p.c)]*speed()/C[p.c].w;
+function perMonth(){return S.plots.reduce((a,p)=>a+plotPay(p),0)+subPay()}
+const cropPay=c=>S.plots.reduce((a,p)=>p.c===c?a+plotPay(p):a,0)/MS;
+
+/* 種什麼：夏作和冬作輪替，看長到一半時落在哪個半年 */
+const cold=x=>{const k=((Math.floor(x)%12)+12)%12;return k>=9||k<3};
+function nextCrop(p){return cold(S.mo+C[cold(S.mo)?p.w:p.s].w/2/speed())?p.w:p.s}
+function plant(p){p.c=nextCrop(p);p.g=0;p.q=0}
+function assign(){const a=S.sum,b=S.win,n=S.plots.length;let o=0,best=99;for(let k=0;k<b.length;k++){let h=0;for(let i=0;i<n;i++)if(a[i%a.length]===b[(i+k)%b.length])h++;if(h<best){best=h;o=k}}S.plots.forEach((p,i)=>{p.s=a[i%a.length];p.w=b[(i+o)%b.length];if(p.g<.35&&nextCrop(p)!==p.c)plant(p)})}
+/* 自動排：每半年挑最賺的幾種，種越多同一種，價格越低 */
+function autoPlan(){const t=PRI.map((x,i)=>x*SPD[i]*QUA[i]),g=glut(),bs=C.map((c,i)=>S.lv[i]?base(i)/c.w:0),fill=(ms,no)=>{const v=C.map((_,c)=>bs[c]*ms.reduce((a,k)=>a+t[suit(c,k)],0)),n=C.map(()=>0);
+ const total=()=>n.reduce((a,x,c)=>a+x*v[c]/(1+Math.max(0,x-1)*g),0)*varX(n.filter(x=>x).length);
+ for(let i=0;i<S.plots.length;i++){let b=0,bv=-1;for(let c=0;c<CN;c++){if(!v[c])continue;n[c]++;const x=total()*(no&&no.has(c)?.97:1);n[c]--;if(x>bv){bv=x;b=c}}n[b]++}
+ const o=[];n.forEach((x,c)=>x&&o.push([c,x]));return o.sort((a,b)=>b[1]*v[b[0]]-a[1]*v[a[0]])};
+ // 按塊數排好；夏冬錯開，避免同一塊田一直種同一種
+ const ex=a=>a.flatMap(([c,x])=>Array(x).fill(c)),a=fill([4,5,6,7,8]),b=fill([10,11,0,1,2],new Set(a.map(x=>x[0]))),A=ex(a),W=ex(b),n=A.length;let o=0,best=99;
+ for(let k=0;k<n;k++){let h=0;for(let i=0;i<n;i++)if(A[i]===W[(i+k)%n])h++;if(h<best){best=h;o=k}}
+ S.sum=a.map(x=>x[0]);S.win=b.map(x=>x[0]);S.plots.forEach((p,i)=>{p.s=A[i];p.w=W[(i+o)%n];if(p.g<.35&&nextCrop(p)!==p.c)plant(p)})}
+
+function earn(a){S.cash+=a;S.tot+=a;S.life+=a}
+function sell(p,k=1){const v=base(p.c)*price(p.c)*(p.g>0?p.q/p.g:1)*same(p)*k;earn(v);S.hc[p.c]+=C[p.c].w;S.hv++;if(!S.vis.includes(p.c))S.vis.push(p.c);onSell&&onSell(p,v);return v}
+function grow(p,dm){const s=suit(p.c),r=SPD[s]*speed()/C[p.c].w;let d=dm*r;
+ // 長得很快時一格時間會收很多次，直接算次數
+ if(d>1){const n=Math.floor(d);const v=base(p.c)*price(p.c)*QUA[s]*same(p)*n;earn(v);S.hc[p.c]+=C[p.c].w*n;S.hv+=n;d-=n;if(!S.vis.includes(p.c))S.vis.push(p.c)}
+ p.g+=d;p.q+=d*QUA[s];if(p.g>=1){sell(p);const q=p.g-1;plant(p);p.g=Math.min(.9,q);p.q=p.g*QUA[suit(p.c)]}}
+const subCap=()=>u('box')?100*Math.pow(2,u('brand')):0,variety=()=>S.vis.length;
+const subPay=()=>S.subs*55*Math.min(9,Math.max(1,variety()))*Math.pow(1.15,u('mk'))*fameX()*pageX()*shopX('all');
+function monthly(){if(u('box')){const n=variety();earn(subPay());S.subs=n>=4?Math.min(subCap(),S.subs*1.12+6):n===3?S.subs:S.subs*.85}S.vis=[];S.pe=S.pe.filter(e=>e.till>S.mo);
+ if(S.auto&&(mon()%3===0))autoPlan();
+ if(S.ev&&S.mo-S.evAt>1.6){if(S.ev==='typ')typ(.2);S.ev=null}}
+const wmax=()=>12*shopX('water');
+function tick(dt,ev){const a=Math.floor(S.mo),dm=dt/MS;S.mo+=dm;S.tm+=dt;S.wt=Math.min(wmax(),S.wt+dt/2.5*shopX('water'));for(const p of S.plots)grow(p,dm);if(Math.floor(S.mo)>a){monthly();if(ev)rollEvent()}}
+
+/* 花錢 */
+const lvCost=(c,n)=>C[c].lc*Math.pow(LG,S.lv[c])*(Math.pow(LG,n)-1)/(LG-1);
+function lvN(c){if(S.buy===25)return 25-S.lv[c]%25;if(S.buy===10)return 10;if(S.buy===1)return 1;let n=1;while(n<500&&lvCost(c,n+1)<=S.cash)n++;return n}
+function buyCrop(c){if(!known(c))return 0;if(!S.lv[c]){if(S.cash<C[c].c)return 0;S.cash-=C[c].c;S.lv[c]=1;if(S.auto)autoPlan();return 1}const n=lvN(c),k=lvCost(c,n);if(S.cash<k)return 0;S.cash-=k;S.lv[c]+=n;return n}
+const shopCost=(c,t)=>C[c].lc*Math.pow(LG,SHLV[t])*[10,50][t];
+const shopOpen=c=>S.sh[c]<2&&S.lv[c]>=SHLV[S.sh[c]];
+function buyShop(c){const t=S.sh[c];if(!shopOpen(c)||S.cash<shopCost(c,t))return 0;S.cash-=shopCost(c,t);S.sh[c]=t+1;S.shE[c]=Math.max(S.shE[c],t+1);return 1}
+function addPlot(){S.plots.push({s:0,w:0,c:0,g:0,q:0});if(S.auto)autoPlan();else assign();plant(S.plots[S.plots.length-1])}
+function buyUp(i){const x=U[i],l=u(x.id);if(l>=x.max||(x.st||1)>stage())return 0;const k=x.f(l);if(S.cash<k)return 0;S.cash-=k;S.u[x.id]=l+1;if(x.id==='land')addPlot();if(x.id==='box')S.subs=20;return 1}
+/* 研究：花知識點，搬家也帶得走 */
+const RS=[{id:'soil',n:'土壤檢測',d:'所有作物生長 ×1.08',c:10,g:1.38,max:25},{id:'mkt',n:'市場情報',d:'所有作物收入 ×1.08',c:10,g:1.38,max:25},{id:'prac',n:'田間筆記',d:'同樣的收成次數，熟練更高',c:25,g:1.7,max:10},{id:'pest',n:'病蟲害管理',d:'災害損失減少兩成',c:20,g:2.2,max:3}];
+const rsCost=i=>Math.round(RS[i].c*Math.pow(RS[i].g,rs(RS[i].id)));
+function buyRs(i){const x=RS[i],k=rsCost(i);if(rs(x.id)>=x.max||S.kp<k)return 0;S.kp-=k;S.rs[x.id]=rs(x.id)+1;return 1}
+/* 巡田：點哪塊澆哪塊。水壺一格澆一次，一次長四成；夏天和屏東加倍，雨天不用 */
+function water(i){const p=S.plots[i];if(!p)return 0;if(rainy())return-1;if(S.wt<1)return 0;S.wt--;const h=(mon()>=6&&mon()<=8?2:1)*(at(2)?2:1),a=.4*h/Math.max(1,C[p.c].w*.5),d=Math.min(a,1-p.g);p.g+=d;p.q+=d*QUA[suit(p.c)];if(p.g>=1){sell(p);plant(p)}return h}
+function helper(){if(!u('help')||!S.lv[S.main])return;for(let i=0;i<5&&lvCost(S.main,1)<=S.cash*.1;i++){S.cash-=lvCost(S.main,1);S.lv[S.main]++}}
+function offline(sec){const a=S.cash,w=Math.min(sec,43200),d=w>3600?3:1;for(let i=0;i<w;i+=d)tick(d,false);return S.cash-a}
+
+/* 搬家：累計收入換名聲。名聲永久加收入 */
+const MOVE=1e6,FA=6,FE=0.135,fameGain=()=>S.tot<MOVE?0:Math.floor(FA*Math.pow(S.tot/MOVE,FE));
+const stood=()=>S.at===4||S.tot>=PL[S.at].need;
+function move(to=S.at){const g=fameGain();if(!g)return 0;const o=S;
+ if(o.at<4&&o.tot>=PL[o.at].need)o.best=Math.max(o.best,o.at+1);
+ S=fresh();for(const k of['mo','eye','hv','log','unread','goal','typ','intro','seeds','snd','buy','kp','rs','shE','seen','best','end','auto','an','life','tm','g2'])S[k]=o[k];
+ S.fame=o.fame+g;S.moves=o.moves+1;S.at=to;S.mo=2+12*Math.ceil(o.mo/12);S.evAt=S.mo+1;
+ if(S.best>=1)S.u.help=1;if(S.best>=2){S.u.land=5;while(S.plots.length<5)S.plots.push({s:0,w:0,c:0,g:0,q:0})}
+ S.plots.forEach(plant);return g}
+/* 屏東的獎勵：到了等級就自動把開過的店開回來 */
+function reopen(){if(S.best<3)return;for(let c=0;c<CN;c++)while(S.sh[c]<S.shE[c]&&shopOpen(c))S.sh[c]++}
+
+const hurt=(f,only)=>{S.plots.forEach(p=>{if(only&&!only(p))return;const k=f*Math.pow(.7,u('drain'))*Math.pow(.8,rs('pest'));p.g*=1-k;p.q*=1-k})};
+const pe=(c,x,n)=>{S.pe.push({c,x,till:S.mo+n})};
+const pay=k=>Math.max(60,perMonth()*k);
+/* 事件：[id, 發生月份, 來源, 標題, 內文, 選項] */
+const EV=[
+{id:'seed',once:1,m:()=>S.hv>=6,from:'種苗行',t:'你買錯苗了',d:'葉子炒起來像在嚼草繩。老闆傳訊息說：「你拿的是吃地瓜的那種啦。」',c:[['留著，等地瓜長大',()=>'先沒收入，之後挖出來賣',()=>{hurt(1,p=>p===S.plots[0]);const k=pay(4);earn(k);return`多等了一陣子，挖出一堆地瓜，賣了 $${FMT(k)}。原來葉子和地瓜真的要分開種。`}],['拔掉重買',()=>'馬上恢復正常',()=>'這次你認得品種名了：葉用甘藷。']]},
+{id:'typ',m:k=>k>=6&&k<=8,w:3,from:'天氣 App',t:'颱風要來了',d:'路徑圖直直畫過你的田。前同事都在討論明天放不放假，你在想田。',c:[['連夜搶收',()=>'長到一半以上的先賣，打七折',()=>{let v=0;S.plots.forEach(p=>{if(p.g>=.5){v+=sell(p,.7);plant(p)}});typ(.5);return`收到凌晨三點，賣了 $${FMT(v)}。颱風過後葉菜漲價，地瓜葉最快長回來。`}],['綁好、清水溝，賭一把',()=>'一半機率沒事，一半損失慘重',r=>{if(r<.5){typ(.12);return'颱風往北偏了。葉菜照樣漲價，你的菜都還在。'}typ(.9);return'整片倒光。地瓜葉趴了兩天又站起來，難怪大家颱風後都吃它。'}]]},
+{id:'rain',m:k=>k===4||k===5||k===9,from:'地主',t:'豪雨，田裡積水',d:'「你那塊低的那邊會淹喔。」他三小時前傳的，你剛剛才看到。',c:[['租抽水機',()=>`花 $${FMT(pay(.4))}，保住作物`,()=>{S.cash=Math.max(0,S.cash-pay(.4));return'抽了一整晚，水退了。洋蔥和蒜頭最怕泡水，這筆錢花得值得。'}],['等它自己退',()=>'洋蔥、蒜頭會爛，其他小損失',()=>{hurt(.2);hurt(.9,p=>C[p.c].dry);return'兩天才退完。根泡太久的都軟了。'}]]},
+{id:'glut',m:k=>k===11||k===0||k===1,from:'產銷班群組',t:'高麗菜崩盤',d:'二期稻收完，大家不約而同都種了高麗菜、大白菜和花椰菜。拍賣價低到不夠付箱子錢。',on:()=>S.lv[2]>0,c:[['照賣，換現金',()=>'冬季葉菜兩個月半價',()=>{for(const c of['cabbage','napa','cauli'])pe(c,.5,2);return'至少有收入。下次種之前，先問問大家種什麼。'}],['曬成花椰菜乾、醃泡菜',()=>'價格跌少一點，另外賺加工',()=>{for(const c of['cabbage','napa','cauli'])pe(c,.7,2);const k=pay(.6);earn(k);return`整個院子都是菜香，加工品另外賣了 $${FMT(k)}。`}]]},
+{id:'ny',m:k=>k===0,from:'批發市場',t:'過年前大家都在買菜',d:'拍賣員傳來一句：「有多少送多少。」',c:[['全力出貨',()=>'一個月內售價 ×1.6',()=>{pe('all',1.6,1);return'過年前漲、過年後跌，每年都一樣。'}],['留一些送給鄰居',()=>'售價 ×1.3，生長也變快',()=>{pe('all',1.3,1);S.plots.forEach(p=>{p.g=Math.min(.99,p.g+.35);p.q+=.3});return'隔壁大哥隔天開著中耕機來回禮。'}]]},
+{id:'star',m:()=>1,on:()=>stage()>1,from:'社群通知',t:'網紅開箱你的菜',d:'影片標題是「離職去種田的人到底在想什麼」，留言都在問哪裡買。',c:[['趁熱漲價',()=>'兩個月售價 ×1.8',()=>{pe('all',1.8,2);return'有人說貴，但還是買了。'}],['維持原價，多收訂戶',()=>u('box')?'訂戶增加三成':'一個月 ×1.4，口碑變好',()=>{if(u('box'))S.subs=S.subs*1.3+20;else pe('all',1.4,1);return'有人留言：「居然沒漲，追了。」'}]]},
+{id:'mail',m:()=>1,on:()=>S.subs>30,from:'客服信箱',t:'「我的菜裡有蟲」',d:'附了七張照片，每張都是同一隻菜蟲，不同角度。',c:[['道歉，補寄一箱',()=>`花 $${FMT(pay(.15))}，訂戶 +8%`,()=>{S.cash=Math.max(0,S.cash-pay(.15));S.subs*=1.08;return'他又訂了一箱，還幫蟲取了名字。'}],['解釋用藥少才會有蟲',()=>'一半的人買單',r=>{if(r<.5){S.subs*=1.15;return'說明被轉貼，訂戶多了 15%。'}S.subs*=.9;return'他回了一個句號。訂戶少了 10%。'}]]},
+{id:'bro',m:()=>1,from:'隔壁大哥',t:'大哥說要教你一招',d:'他看你的田看了十分鐘，嘆了一口氣，然後走過來。',c:[['學翻土',()=>'土壤改良 +1 級',()=>{S.u.soil=u('soil')+1;return'原來你之前都翻太淺。'}],['問他最近該種什麼',()=>'下個月售價 ×1.4',()=>{pe('all',1.4,1);return'「看別人種什麼，然後不要種那個。」你抄了下來。'}]]}];
+function typ(f){S.typ++;S.typT=S.mo+.6;hurt(f,p=>C[p.c].id!=='sweet');hurt(f*.35,p=>C[p.c].id==='sweet');pe('leaf',2.2,2.5)}
+function rollEvent(){if(S.ev||S.mo-S.evAt<2.2||!S.intro||S.hv<6)return;const k=mon();let a=EV.filter(e=>e.m(k)&&(!e.on||e.on())&&!(e.once&&S.seeds)&&e.id!==S.lastEv);const o=a.find(e=>e.once);if(!o&&Math.random()>(a.some(e=>e.id==='typ')?.55:.35))return;a=o?[o]:a.flatMap(e=>Array(e.w||1).fill(e));if(!a.length)return;const e=a[Math.floor(Math.random()*a.length)];if(e.once)S.seeds=1;S.ev=e.id;S.lastEv=e.id;S.evAt=S.mo}
+function choose(i,r=Math.random()){const e=EV.find(e=>e.id===S.ev);S.ev=null;return e.c[i][2](r)}
+
+/* 動物：[id, 名字, 知識, 只在哪些地方出現(空的是都會)] 沒點到也不扣什麼 */
+const AN=[
+['egret','白鷺鷥','耕耘機一開，牠們就跟在後面撿翻出來的蟲吃。'],
+['duck','鴨子','有農友讓鴨子下田吃福壽螺和雜草，鴨糞剛好當肥料。'],
+['cat','橘貓','不知道是誰家的。每天下午在同一個位置曬太陽。'],
+['dog','黑狗','跟著你巡完整塊田，然後在門口躺下，算是下班。'],
+['pheasant','環頸雉','台灣的環頸雉是特有亞種，保育類，喜歡躲在甘蔗田和草叢裡。'],
+['kite','黑翅鳶','在田邊插一根竹竿當棲架，牠就會來。屏科大估計，一隻一年可以吃掉 200 多隻老鼠。'],
+['leopard','石虎','跟家貓差不多大，耳朵後面有一塊白斑。瀕臨絕種的保育類，看到要偷笑。',[1,3,4]],
+['magpie','台灣藍鵲','台灣特有種。常常一隻接一隻排隊飛過去，大家叫牠「長尾陣」。',[1,3,4]]];
+function rollGuest(){const now=S.tm;if(S.vi){if(now>S.vi.end)S.vi=null;return}if(!S.viAt)S.viAt=now+90;if(now<S.viAt||S.hv<10)return;S.viAt=now+200+Math.random()*260;const p=AN.filter(a=>!a[3]||a[3].includes(S.at)),n=p.filter(a=>!S.an[a[0]]),q=n.length&&Math.random()<.6?n:p,a=q[Math.floor(Math.random()*q.length)];S.vi={id:a[0],end:now+70}}
+function meet(){const id=S.vi?.id;if(!id)return null;S.vi=null;const first=!S.an[id];S.an[id]=(S.an[id]||0)+1;const c=pay(first?2.5:1.2),k=first?15:4;earn(c);S.kp+=k;return{id,first,c,k}}
+
+const MSG=[
+['quit','前主管','系統掛了，你那個排程是怎麼寫的？……喔對，你離職了。祝順利。',()=>S.hv>=1],
+['mom','媽','種田賺得到錢嗎？冰箱有滷肉，下次回來拿。',()=>S.life>=300],
+['land','地主','那塊地以前也租給一個年輕人，他撐了三個月。你加油。',()=>S.plots.length>=3],
+['ex','前同事','我們今天開了五個會。你今天做了什麼？',()=>S.life>=5000],
+['grp','產銷班','歡迎加入。群組規則：不要早安圖。違者請全班喝飲料。',()=>stage()>=2],
+['typ','隔壁大哥','颱風過後菜貴，大家才會想到地瓜葉。你有留就對了。',()=>S.typ>0],
+['eye','市場阿姨','少年仔，你會看菜喔？來，這攤你幫我挑。',()=>S.eye.some(e=>e>=3)],
+['bank','農會','青農貸款核准了。恭喜，你現在是有負債的農夫。',()=>S.life>=1e5],
+['box','訂戶','第一次知道花椰菜的梗也能吃，謝謝你們附的小卡。',()=>S.subs>=50],
+['hr','獵頭','您好，看到您過去的經歷，有個職缺……（你把手機放回口袋，天氣很好。）',()=>S.life>=5e6],
+['news','地方記者','想採訪您「放棄高薪返鄉」。可以說不是放棄嗎？標題比較不好下。',()=>S.life>=5e7],
+['yl','宜蘭民宿老闆','雨鞋買兩雙。一雙穿，一雙晾。然後兩雙都不會乾。',()=>S.at===1],
+['ex2','前同事','欸，你那邊還缺人嗎？我問好玩的。',()=>S.best>=2],
+['pt','媽','你三姑問你巧克力可不可以宅配。我跟她說要排隊。',()=>S.at===2&&S.lv[ci('cocoa')]>0],
+['ex3','前同事','我沒有在問好玩的。我履歷都寫好了。',()=>S.at===3],
+['nt','山上鄰居','晚上那個聲音是山羌，不是鬼。第一個月大家都會問。',()=>S.at===3]];
+function mail(){const n=MSG.filter(x=>!S.log.includes(x[0])&&x[3]());n.forEach(x=>S.log.push(x[0]));S.unread+=n.length;return n}
+
+/* 目標：[目標, 怎麼做, 目前, 需要, 最低獎金, 帶去哪個分頁] 獎金會跟著收入變多 */
+const lvMax=()=>Math.max(...S.lv),types=()=>new Set(S.plots.flatMap(p=>[p.s,p.w])).size;
+const G=[
+['收成 1 次','點一下田，狐狸會跑去澆水，長得比較快',()=>S.hv,1,60],
+['地瓜葉升到 5 級','按下面的橘色按鈕',()=>S.lv[0],5,150,0],
+['學會種空心菜','到「作物」按「學會種」',()=>S.lv[1],1,150,0],
+['租到第 3 塊田','到「農場」多租一塊田',()=>S.plots.length,3,500,1],
+['學會種高麗菜','冬天的菜，跟夏天的菜輪著種',()=>S.lv[2],1,600,0],
+['幫忙挑對 1 次菜','田邊出現「挑菜」時點它',()=>S.eye.reduce((a,b)=>a+b,0),1,1500],
+['地瓜葉升到 25 級','每 25 級，收入翻倍，還能開店',()=>S.lv[0],25,3000,0],
+['開第一間店','25 級的作物下面會出現店面',()=>S.shE.reduce((a,b)=>a+b,0),1,4000,0],
+['這裡累計收入 8,000','到了就能加入產銷班，開放新設備',()=>S.best||S.moves?8000:S.tot,8000,3000],
+['任一種菜熟練到 ×3','每收成一次就更熟練，放著也會長',()=>Math.max(...C.map((_,i)=>practice(i))),3,8000],
+['遇見 1 隻動物','牠們會在田邊停一下，點了有禮物',()=>Object.keys(S.an).length,1,1e4],
+['做 3 級研究','到「農場」最下面，用知識點',()=>RS.reduce((a,x)=>a+rs(x.id),0),3,15000,1],
+['學會 5 種作物','到「作物」往下看',()=>S.seen.reduce((a,b)=>a+b,0),5,25000,0],
+['練成一種菜的眼力','同一種菜挑對 3 次，以後收入 ×1.25',()=>Math.max(...S.eye),3,4e4],
+['累計收入 100 萬','到了就能搬家，換名聲',()=>S.moves?1e6:S.tot,1e6,1e5],
+['第一次搬家','到「搬家」看看會拿到多少名聲',()=>S.moves,1,2e5,4],
+['開 5 間不同的店','25 級一間，100 級再一間',()=>S.shE.reduce((a,b)=>a+b,0),5,5e5,0],
+['遇見 4 種動物','有些動物只在山邊出現',()=>Object.keys(S.an).length,4,1e6],
+['在雲林站穩腳步','這裡的累計收入到 1,000 萬',()=>S.best?PL[0].need:S.tot,PL[0].need,2e6,4],
+['種出三星蔥','搬到宜蘭才學得到',()=>S.seen[ci('scallion')],1,5e6,0],
+['蔬菜箱訂戶達到 500','到「農場」蓋蔬菜箱和品牌',()=>S.subs,500,1e7,1],
+['開 10 間不同的店','搬家後要重開，圖鑑會記著',()=>S.shE.reduce((a,b)=>a+b,0),10,5e7,0],
+['在宜蘭站穩腳步','招牌作物在當地收入 ×3',()=>S.best>=2?1:0,1,1e9,4],
+['種出可可','搬到屏東才學得到',()=>S.seen[ci('cocoa')],1,5e9,0],
+['任一種菜熟練到 ×100','「田間筆記」研究會讓熟練長得更快',()=>Math.max(...C.map((_,i)=>practice(i))),100,1e10],
+['任一作物升到 200 級','每 25 級收入翻倍',lvMax,200,5e10,0],
+['在屏東站穩腳步','記得澆水，這裡加倍',()=>S.best>=3?1:0,1,1e12,4],
+['種出茶葉','搬到南投才學得到',()=>S.seen[ci('tea')],1,1e12,0],
+['遇見全部 8 種動物','石虎和藍鵲在宜蘭、南投才有',()=>Object.keys(S.an).length,8,1e13],
+['在南投站穩腳步','最後一站了',()=>S.best>=4?1:0,1,1e15,4]];
+const prize=g=>Math.max(g[4],perMonth());
+
+if(typeof module!=='undefined')module.exports={};
