@@ -37,7 +37,7 @@ textarea{user-select:text;-webkit-user-select:text}a{color:#1f6aa5}[hidden]{disp
 .chip{background:#ffffffe6;border-radius:22px;box-shadow:0 2px 0 #1d33281f}
 #hd{position:absolute;left:10px;top:9px;display:flex;gap:6px;align-items:center}#hd h1{font-size:17px;padding:5px 14px;line-height:1.35}#hd small{font-size:13px;color:var(--dim)}#gear{width:44px;height:44px;padding:11px;color:var(--dim);border-radius:50%;position:relative}#gear svg{display:block;width:100%}
 #dial{position:absolute;right:10px;top:9px;padding:4px 14px 4px 7px;display:flex;align-items:center;gap:8px;text-align:left;line-height:1.2;font-size:13px;color:var(--dim)}#dial svg{width:40px;height:40px;flex:none}#dial b{display:block;font-size:17px;color:var(--ink)}
-#can{position:absolute;left:10px;bottom:10px;display:flex;align-items:center;gap:8px;padding:4px 13px;font-size:14px;min-height:36px;letter-spacing:1px}#ct{display:flex;align-items:center;gap:6px;color:#2c7a4b}.pbn{display:inline-block;min-width:20px;height:20px;line-height:20px;border-radius:10px;background:var(--hot);color:#fff;font-size:13px;text-align:center;letter-spacing:0}#can i{display:block;width:62px;height:8px;border-radius:4px;background:#cfe0e8;overflow:hidden}#can i i{height:100%;width:0;background:#2f94d0}
+#can{position:absolute;left:10px;bottom:10px;display:flex;align-items:center;gap:8px;padding:4px 13px;font-size:14px;min-height:36px;letter-spacing:1px}#ct{display:flex;align-items:center;gap:6px;color:#2c7a4b}.pbn{display:inline-block;min-width:20px;height:20px;line-height:20px;border-radius:10px;background:var(--hot);color:#fff;font-size:13px;text-align:center;letter-spacing:0}#can.hot{background:var(--hot);color:#fff}#can.hot #ct{color:#fff}#can.hot .pbn{background:#fff;color:var(--hot)}#can small{font-size:12px;letter-spacing:0}#ask .pbn{margin-left:2px}#can i{display:block;width:62px;height:8px;border-radius:4px;background:#cfe0e8;overflow:hidden}#can i i{height:100%;width:0;background:#2f94d0}
 .nops .ps{display:none!important}.nops #res{grid-template-columns:1.25fr .8fr .9fr}#tune.off{color:#9aa79f}#look,#tune{position:absolute;right:10px;bottom:8px;width:44px;height:44px;border-radius:50%;padding:11px}#look svg,#tune svg{display:block;width:100%}#tune{right:62px}
 #ask{position:absolute;right:10px;top:66px;display:grid;gap:8px;justify-items:end}#ask button{display:flex;align-items:center;gap:8px;padding:4px 14px 4px 8px;font-size:15px;line-height:1.25;text-align:left;animation:in .3s}#ask .sp{width:30px}#ask svg{width:24px;height:24px;margin-left:3px;color:var(--hot);flex:none}@keyframes in{from{transform:translateX(40px);opacity:0}}
 #fl{position:absolute;inset:0;pointer-events:none;overflow:hidden}.pop{position:absolute;transform:translate(-50%,-50%);font-size:17px;color:#fff;-webkit-text-stroke:4px #24553a;paint-order:stroke fill;white-space:nowrap;animation:up 1.2s ease-out forwards}.pop.w{-webkit-text-stroke-color:#1c5f8c}@keyframes up{0%{margin-top:10px;opacity:0}15%{opacity:1}65%{opacity:1}100%{margin-top:-44px;opacity:0}}
@@ -92,7 +92,7 @@ textarea{width:100%;height:74px;font:16px monospace;border:2px solid var(--line)
 <div id="body">
 <div id="p0"><div id="plan"></div><div id="crops"></div></div>
 <div id="p1" hidden><h2>設備</h2><p class="note">搬家後要重買。</p><div id="ups"></div><h2>研究</h2><p class="note">用知識點升級，搬家也帶得走。挑菜、遇見動物、學會新作物都會拿到知識點。</p><div id="labs"></div></div>
-<div id="p5" hidden><h2>農會加工室</h2><p class="note">一次只做一種加工品。拿去加工的那部分不看行情，崩盤也照樣賣。</p><div id="prU"></div><div id="prNow"></div><div id="ordW" hidden><h2>農會訂單</h2><p class="note">一次只能接一張。期限內交夠就領獎金，沒做完也不用賠。</p><div id="ords"></div></div><h2>加工品</h2><div id="goods"></div><p class="note" id="gmore"></p></div>
+<div id="p5" hidden><h2>農會加工室</h2><p class="note">一次只做一種加工品。拿去加工的那部分不看行情，崩盤也照樣賣。</p><div id="prU"></div><div id="prNow"></div><div id="ordW" hidden><h2>農會訂單</h2><div id="ords"></div></div><h2>加工品</h2><div id="goods"></div><p class="note" id="gmore"></p></div>
 <div id="p2" hidden></div>
 <div id="p3" hidden><div class="seg"><button id="b0">圖鑑</button><button id="b1">去市場買菜</button><button id="b2">名詞</button><button id="b3">訊息</button></div><div id="book"></div></div>
 <div id="p4" hidden></div>
@@ -105,12 +105,12 @@ textarea{width:100%;height:74px;font:16px monospace;border:2px solid var(--line)
 <h2>存檔</h2><p class="note">進度存在這個瀏覽器。換裝置時，把代碼貼過去。</p><textarea id="code" aria-label="存檔代碼" spellcheck="false"></textarea><div class="seg"><button id="exp">產生並複製</button><button id="imp">讀取代碼</button><button id="wipe">全部重來</button></div><p class="note" id="stat"></p></div></div>
 <div id="news" role="status"></div>
 <div id="talk" role="dialog" aria-labelledby="kt" hidden><div id="kb"></div></div>
-<script src="js/three.js?v=2.3"></script>
-<script src="js/core.js?v=2.3"></script>
-<script src="js/art.js?v=2.3"></script>
-<script src="js/world.js?v=2.3"></script>
-<script src="js/music.js?v=2.3"></script>
-<script src="js/ui.js?v=2.3"></script>
+<script src="js/three.js?v=2.4"></script>
+<script src="js/core.js?v=2.4"></script>
+<script src="js/art.js?v=2.4"></script>
+<script src="js/world.js?v=2.4"></script>
+<script src="js/music.js?v=2.4"></script>
+<script src="js/ui.js?v=2.4"></script>
 <script>if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});</script>
 </body>
 </html>

@@ -1,5 +1,5 @@
 /* 離職去種田：規則與數值。要調平衡只改這個檔案，畫面在 ui.js，立體農場在 world.js，圖示在 art.js */
-const VER='v2.3',MS=30; // MS：遊戲裡一個月是幾秒
+const VER='v2.4',MS=30; // MS：遊戲裡一個月是幾秒
 const m=(...a)=>a;
 /* b 每收基礎收入 w 幾個月收一次 c 解鎖價 su 適合度:月份 1~12，2 當季 1 普通 0 反季 pk 盛產月 sp 買得到的月份 */
 const C=[
@@ -95,7 +95,9 @@ const PAGE=[['作物',()=>S.seen.reduce((a,b)=>a+b,0),CN],['店',()=>S.shE.reduc
 const pageX=()=>Math.pow(1.2,PAGE.filter(p=>p[1]()>=p[2]).length);
 const fameX=(f=S.fame)=>1+.05*f;
 const practice=c=>Math.pow(1+S.hc[c]/12,.4+.02*rs('prac')); // 熟練
-const speed=()=>Math.pow(1.08,rs('soil'))*Math.pow(1.1,u('soil'))*Math.pow(1.25,u('sense'))*shopX('speed')*(rainy()?(at(1)?1.6:1.2):1)*(at(3)?.7:1);
+/* 新手期：第一次在雲林時，累計收入到 4,000 以前長得快（一開始 ×2.5，慢慢降回 ×1） */
+const newbie=()=>S.moves||S.best?1:1+1.5*Math.max(0,1-S.tot/4000);
+const speed=()=>newbie()*Math.pow(1.08,rs('soil'))*Math.pow(1.1,u('soil'))*Math.pow(1.25,u('sense'))*shopX('speed')*(rainy()?(at(1)?1.6:1.2):1)*(at(3)?.7:1);
 const inMonth=c=>C[c].pk.includes(new Date().getMonth()+1);
 const evx=c=>S.pe.reduce((a,e)=>S.mo<e.till&&(e.c==='all'||e.c==='leaf'&&C[c].leaf||e.c===C[c].id)?a*e.x:a,1);
 /* 崩盤：別人種太多那種菜，價錢跌。冷藏車和泡菜坊讓跌幅變小 */
