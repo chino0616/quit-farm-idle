@@ -1,5 +1,5 @@
 /* 離職去種田：規則與數值。要調平衡只改這個檔案，畫面在 ui.js，立體農場在 world.js，圖示在 art.js */
-const VER='v2.2',MS=30; // MS：遊戲裡一個月是幾秒
+const VER='v2.3',MS=30; // MS：遊戲裡一個月是幾秒
 const m=(...a)=>a;
 /* b 每收基礎收入 w 幾個月收一次 c 解鎖價 su 適合度:月份 1~12，2 當季 1 普通 0 反季 pk 盛產月 sp 買得到的月份 */
 const C=[
@@ -76,7 +76,9 @@ const fresh=()=>({v:2,cash:0,tot:0,mo:2,plots:[P0(),P0()],lv:C.map((_,i)=>i?0:1)
  // v2.0：播種會議和巡田
  half:'w',plan:{m:0,s:[],auto:1},mkt:{},rum:[],meet:null,last:null,meets:0,dodge:0,pt:3,ptT:0,fixN:0,fixK:{},
  // v2.2：加工。pr 正在做哪一種，px 每種加工品的手藝經驗，pn 做過幾批，gx 目標清單的版本
- pr:-1,px:GOOD.map(()=>0),pn:0,gx:1});
+ pr:-1,px:GOOD.map(()=>0),pn:0,gx:1,
+ // v2.3：農會訂單。ob 佈告欄上的訂單，ord 接下的那張，ordN 交過幾張
+ ob:[],ord:null,obT:0,ordN:0,ordEnd:null});
 let S=fresh(),onSell=null;
 const u=k=>S.u[k]||0,rs=k=>S.rs[k]||0,mon=()=>Math.floor(S.mo)%12,stage=()=>S.tot>=NEED[3]?3:S.tot>=NEED[2]?2:1;
 const place=()=>S.end&&S.at===4?HOME:PL[S.at],at=n=>S.at===n;
@@ -121,8 +123,21 @@ const canMake=g=>S.lv[GOOD[g].c]>0&&(!GOOD[g].req||skill(GOOD[g].q)>=RQ);
 const prOf=c=>S.pr>=0&&u('proc')&&GOOD[S.pr].c===c?prF():0;
 const mixP=c=>{const f=prOf(c);return f?price(c)*(1-f)+f*prX():price(c)};
 const prPay=()=>{if(!prOf(GOOD[S.pr]?.c))return 0;const c=GOOD[S.pr].c,f=prF();return S.plots.reduce((a,p)=>p.c===c?a+base(c)*f*prX()*QUA[suit(c)]*pbQ(p)*SPD[suit(c)]*pbG(p)*speed()/C[c].w:a,0)/MS};
-function prAdd(c,n){const f=prOf(c);if(!f)return;S.px[S.pr]+=C[c].w*f*n;S.pn+=n}
+function prAdd(c,n){const f=prOf(c);if(!f)return;S.px[S.pr]+=C[c].w*f*n;S.pn+=n;
+ const o=S.ord;if(o&&o.g===S.pr){o.n+=n;if(o.n>=o.need){const v=ordCash(o);earn(v);S.kp+=o.kp;S.ordN++;S.ordEnd={o,ok:1,v};S.ord=null}}}
 function setPr(g){if(!canMake(g)||!u('proc'))return 0;S.pr=g;return 1}
+/* 農會訂單：租下加工室以後，農會每隔幾個月在佈告欄貼訂單，最多 3 張。一次只能接一張。
+   期限內做夠那種加工品（一次收成算一批），就領獎金；沒做完也不用賠。第三欄是只在哪些月份出現 */
+const ORD={spow:['學校午餐','營養師想在午餐加一道綠色的東西。'],sbun:['早餐店','老闆想賣綠色饅頭，先訂一批試賣。'],kdry:['客家小館','菜乾快用完了，想趁冬天前補貨。'],lwat:['手工皂工作室','想做一批絲瓜水保濕皂。'],cdry:['排骨湯店','想用花椰菜乾煮湯，先試一陣子。'],ketc:['學校廚房','下個月的菜單有番茄義大利麵。'],bgar:['年貨大街的攤商','過年前要一批黑蒜禮盒。',[9,10,11]],gsau:['宜蘭民宿','早餐想附一小罐青蔥醬。'],bean:['巧克力師傅','想試試台灣自己種的可可豆。'],choc:['甜點店','情人節檔期要巧克力。',[10,11,0]],mao:['茶行','收毛茶，拿回去自己焙。'],roast:['禮品公司','中秋禮盒要焙火烏龍。',[5,6]]};
+const OMAX=3,OGAP=3,ordCash=o=>pay(o.dur*.6);
+// 一半的田種它的話，接下來幾個月平均一個月收幾次：拿來算訂單要幾批
+const hvRate=(c,n=6)=>{let v=0;for(let i=0;i<n;i++)v+=SPD[suit(c,(mon()+i)%12)];return Math.max(.2,S.plots.length/2*v/n*speed()/C[c].w)};
+function offer(){const k=mon(),ok=GOOD.map((_,i)=>i).filter(i=>canMake(i)&&!S.ob.some(o=>o.g===i)&&!(S.ord&&S.ord.g===i)&&(!ORD[GOOD[i].id][2]||ORD[GOOD[i].id][2].includes(k)));if(!ok.length)return 0;
+ const g=ok[Math.floor(Math.random()*ok.length)],dur=6+2*Math.floor(Math.random()*4);S.ob.push({g,dur,need:Math.max(3,Math.round(hvRate(GOOD[g].c,dur)*dur*.4)),kp:8,exp:S.mo+9});return 1}
+function orders(){if(!u('proc'))return;if(S.ord&&S.mo>S.ord.till){S.ordEnd={o:S.ord,ok:0};S.ord=null}S.ob=S.ob.filter(o=>o.exp>S.mo);if(S.ob.length<OMAX&&S.mo>=S.obT){offer();S.obT=S.mo+OGAP}}
+/* 接下訂單：加工室改做那一種 */
+function takeOrd(i){const o=S.ob[i];if(!o||S.ord||!canMake(o.g))return 0;S.ob.splice(i,1);S.ord=Object.assign(o,{n:0,till:S.mo+o.dur});S.pr=o.g;return 1}
+function dropOrd(){if(!S.ord)return 0;S.ord=null;return 1}
 /* 租下加工室時先幫你挑：這半年種最多、賺最多的那種 */
 function bestGood(){let b=-1,bv=-1;GOOD.forEach((g,i)=>{if(!canMake(i))return;const v=nOf(g.c)*base(g.c)*prX(i)/C[g.c].w+1e-9*i;if(v>bv){bv=v;b=i}});return b}
 
@@ -183,7 +198,7 @@ function grow(p,dm){const s=suit(p.c),r=SPD[s]*pbG(p)*speed()/C[p.c].w;let d=dm*
  p.g+=d;p.q+=d*QUA[s]*pbQ(p);if(p.g>=1){sell(p);const q=p.g-1;plant(p);p.g=Math.min(.9,q);p.q=p.g*QUA[suit(p.c)]}}
 const subCap=()=>u('box')?100*Math.pow(2,u('brand')):0,variety=()=>S.vis.length;
 const subPay=()=>S.subs*55*Math.min(9,Math.max(1,variety()))*Math.pow(1.15,u('mk'))*fameX()*pageX()*shopX('all');
-function monthly(ev){if(u('box')){const n=variety();earn(subPay());S.subs=n>=4?Math.min(subCap(),S.subs*1.12+6):n===3?S.subs:S.subs*.85}S.vis=[];S.pe=S.pe.filter(e=>e.till>S.mo);
+function monthly(ev){if(u('box')){const n=variety();earn(subPay());S.subs=n>=4?Math.min(subCap(),S.subs*1.12+6):n===3?S.subs:S.subs*.85}S.vis=[];S.pe=S.pe.filter(e=>e.till>S.mo);orders();
  newHalf(ev);if(S.meet&&S.mo>S.meet.till)S.meet=null;if(ev)trouble();
  if(S.ev&&S.mo-S.evAt>1.6){if(S.ev==='typ')typ(.2);S.ev=null}}
 function tick(dt,ev){const a=Math.floor(S.mo),dm=dt/MS;S.mo+=dm;S.tm+=dt;if(S.pt<PTMAX()){S.ptT+=dt;if(S.ptT>=PTS){S.ptT=0;S.pt++}}else S.ptT=0;for(const p of S.plots)grow(p,dm);if(Math.floor(S.mo)>a){monthly(ev);if(ev)rollEvent()}}
@@ -198,7 +213,7 @@ const shopCost=(c,t)=>C[c].lc*Math.pow(LG,SHLV[t])*[10,50][t];
 const shopOpen=c=>S.sh[c]<2&&S.lv[c]>=SHLV[S.sh[c]];
 function buyShop(c){const t=S.sh[c];if(!shopOpen(c)||S.cash<shopCost(c,t))return 0;S.cash-=shopCost(c,t);S.sh[c]=t+1;S.shE[c]=Math.max(S.shE[c],t+1);return 1}
 function addPlot(){S.plots.push(P0());if(S.plan.auto)setPlan(autoPick());else{S.plan.s=S.plan.s.slice(0,sideMax());apply()}plant(S.plots[S.plots.length-1])}
-function buyUp(i){const x=U[i],l=u(x.id);if(l>=x.max||(x.st||1)>stage()||x.need&&!u(x.need))return 0;const k=x.f(l);if(S.cash<k)return 0;S.cash-=k;S.u[x.id]=l+1;if(x.id==='land')addPlot();if(x.id==='box')S.subs=20;if(x.id==='proc'&&!(S.pr>=0&&canMake(S.pr)))S.pr=bestGood();if(x.tab&&S.plan.auto)setPlan(autoPick());return 1}
+function buyUp(i){const x=U[i],l=u(x.id);if(l>=x.max||(x.st||1)>stage()||x.need&&!u(x.need))return 0;const k=x.f(l);if(S.cash<k)return 0;S.cash-=k;S.u[x.id]=l+1;if(x.id==='land')addPlot();if(x.id==='box')S.subs=20;if(x.id==='proc'){if(!(S.pr>=0&&canMake(S.pr)))S.pr=bestGood();S.obT=0;orders()}if(x.tab&&S.plan.auto)setPlan(autoPick());return 1}
 /* 研究：花知識點，搬家也帶得走 */
 const RS=[{id:'soil',n:'土壤檢測',d:'所有作物生長 ×1.08',c:10,g:1.38,max:25},{id:'mkt',n:'市場情報',d:'所有作物收入 ×1.08',c:10,g:1.38,max:25},{id:'prac',n:'田間筆記',d:'同樣的收成次數，熟練更高',c:25,g:1.7,max:10},{id:'pest',n:'病蟲害管理',d:'災害損失減少兩成',c:20,g:2.2,max:3}];
 const rsCost=i=>Math.round(RS[i].c*Math.pow(RS[i].g,rs(RS[i].id)));
@@ -217,7 +232,7 @@ const MOVE=1e6,FA=6,FE=0.135,fameGain=()=>S.tot<MOVE?0:Math.floor(FA*Math.pow(S.
 const stood=()=>S.at===4||S.tot>=PL[S.at].need;
 function move(to=S.at){const g=fameGain();if(!g)return 0;const o=S;
  if(o.at<4&&o.tot>=PL[o.at].need)o.best=Math.max(o.best,o.at+1);
- S=fresh();for(const k of['mo','fixK','fixN','meets','dodge','pr','px','pn','eye','hv','log','unread','goal','typ','intro','seeds','snd','kp','rs','shE','seen','best','end','an','life','tm','g2'])S[k]=o[k];
+ S=fresh();for(const k of['mo','fixK','fixN','meets','dodge','pr','px','pn','ordN','eye','hv','log','unread','goal','typ','intro','seeds','snd','kp','rs','shE','seen','best','end','an','life','tm','g2'])S[k]=o[k];
  S.fame=o.fame+g;S.moves=o.moves+1;S.at=to;S.mo=2+12*Math.ceil(o.mo/12);S.evAt=S.mo+1;
  if(S.best>=1)S.u.help=1;if(S.best>=2){S.u.land=5;while(S.plots.length<5)S.plots.push(P0())}
  S.half=half();S.plan=autoPick();S.plots.forEach(plant);return g}
