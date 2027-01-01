@@ -71,6 +71,10 @@ sense:l=>join([tube([-.12,0,-.12],[-.05,.75,-.05],.022,.02,'#b9c4c8'),tube([.12,
 box:()=>join([box(.62,.42,.42,-.08,0,-.1,'#fff6e6'),box(.72,.05,.52,-.08,.42,-.1,'#7cc455'),box(.24,.26,.03,-.18,0,.115,'#5a8f4a'),win(.09,.24,.115,.16,.13),[[.38,.2,0],[.38,.2,.12],[.2,.3,0],[.44,-.06,0]].map(([x,z,y])=>[box(.17,.12,.15,x,y,z,'#d9a066'),box(.04,.122,.152,x,y,z,'#f3e2c4')])]),
 brand:l=>join([box(.72,.5,.46,0,0,-.1,'#f7efe0'),box(.8,.06,.54,0,.5,-.1,'#e8674a'),box(.66,.16,.03,0,.56,.12,'#fffdf5'),ball(.055,-.2,.64,.15,'#ee5a3a',1,1,.4,0),ball(.055,0,.64,.15,'#7cc455',1,1,.4,0),ball(.055,.2,.64,.15,'#f3b53a',1,1,.4,0),win(-.18,.24,.14,.24,.24),box(.18,.32,.03,.18,0,.13,'#4b7f8c'),[...Array(4)].map((_,i)=>box(.1,.02,.2,-.3+i*.2,.36,.22,i%2?'#fff':'#e8674a')),l>3&&[box(.5,.34,.36,0,.56,-.16,'#fff6e6'),win(-.12,.74,.03,.12,.13),win(.12,.74,.03,.12,.13),box(.58,.05,.44,0,.9,-.16,'#e8674a')]]),
 trace:()=>join([box(.04,.5,.04,-.17,0,0,WOOD),box(.04,.5,.04,.17,0,0,WOOD),box(.5,.36,.04,0,.3,0,'#fffdf5'),[...Array(16)].map((_,i)=>(i*7)%5<3&&box(.05,.05,.01,-.09+(i%4)*.06,.38+Math.floor(i/4)*.06,.025,'#2d3a34')),box(.56,.05,.07,0,.66,0,'#5a9f62')]),
+/* 加工室：l 是 2 加上正在做的加工品編號，1 是空著。竹篩上曬的、罐子裡裝的，是那種加工品的顏色 */
+proc:l=>{const g=l-2,c=g>=0&&typeof GOOD!=='undefined'?GOOD[g].col:'#e6dcc8';return join([box(.7,.44,.5,-.12,0,-.12,WALL),box(.74,.04,.54,-.12,0,-.12,'#b9a68c'),gable(.62,.26,.82,-.12,.44,-.12,'#d9843a').rotateY(PI/2),box(.1,.22,.1,.06,.56,-.24,'#c9bba3'),box(.18,.28,.03,-.26,0,.135,'#8a5a3b'),win(.0,.26,.135,.16,.12),box(.62,.03,.04,-.12,.42,.15,'#fff1b8'),
+ [[.36,.22],[.36,-.16]].map(([x,z])=>[[-1,1].map(s=>box(.02,.2,.02,x+s*.15,0,z,WOOD)),cyl(.2,.2,.025,12,x,.2,z,'#d8b27a'),[0,1,2,3,4].map(i=>ball(.04,x+Math.cos(i*1.26)*.1,.235,z+Math.sin(i*1.26)*.1,c,1,.55,1,0))]),
+ [-.02,.1].map((x,i)=>[cyl(.055,.06,.13,8,x,0,.26+i*.03,'#f4f8f6'),cyl(.05,.05,.08,8,x,0,.26+i*.03,c),cyl(.06,.06,.025,8,x,.13,.26+i*.03,'#c0623a')])])},
 pond:()=>join([dye(new T.CylinderGeometry(.72,.72,.03,6).translate(0,.015,0),'#6fc3d6'),[[.3,.2],[-.36,.1],[.1,-.36]].map(([x,z])=>dye(new T.CylinderGeometry(.11,.11,.02,7,1,false,.4,5.5).translate(x,.04,z),'#6fb556')),ball(.045,.3,.075,.2,'#f7a8c0',1,1,1,0),[0,1,2,3,4].map(i=>tube([-.5+.05*i,0,-.3+.06*i],[-.52+.06*i,.36-.03*i,-.3+.05*i],.01,.004,'#7fae4a',4)),[0,1,2,3,4,5,6].map(i=>ball(.07,Math.cos(i*.9)*.7,.02,Math.sin(i*.9)*.7,'#c9c2b4',1,.6,1,0))])};
 /* 店：第一間是攤子，第二間是店面 */
 const SHC=['#5fae45','#3fa07a','#7cc455','#4f9a3c','#b3d95a','#f1c95a','#ee5a3a','#dd8f3f','#a987c0','#4fb06a','#8a5236','#6fa24a'];
@@ -108,7 +112,7 @@ const LOOK=[
 
 /* ---------- 地塊位置 ---------- */
 const hx=(q,r)=>[Math.sqrt(3)*(q+r/2),1.5*r],key=(q,r)=>q+','+r;
-const FIELD=[[-1,1],[0,1],[0,0],[-1,2],[1,0],[0,2],[1,1],[-2,2],[-2,1]],SITE={house:[-1,0],soil:[-2,0],mk:[0,-1],cold:[-1,-1],green:[1,-1],sense:[2,-1],box:[0,-2],brand:[1,-2],trace:[2,-2],pond:[2,0]},
+const FIELD=[[-1,1],[0,1],[0,0],[-1,2],[1,0],[0,2],[1,1],[-2,2],[-2,1]],SITE={house:[-1,0],soil:[-2,0],mk:[0,-1],cold:[-1,-1],green:[1,-1],sense:[2,-1],box:[0,-2],brand:[1,-2],trace:[2,-2],pond:[2,0],proc:[1,-3]},
  SHOPAT=[[-3,1],[-3,2],[-3,0],[1,2],[2,1],[3,0],[3,-1],[3,-2],[-2,-1],[-1,-2],[3,-3],[0,-3]];
 const ALL=[];for(let q=-3;q<=3;q++)for(let r=-3;r<=3;r++)if(Math.abs(q+r)<=3){const[x,z]=hx(q,r);ALL.push({q,r,x,z,k:key(q,r),d:Math.max(Math.abs(q),Math.abs(r),Math.abs(q+r)),up:0,want:0,h:0})}
 const AT=Object.fromEntries(ALL.map(t=>[t.k,t]));ALL.forEach(t=>t.nb=[[1,0],[0,1],[-1,1],[-1,0],[0,-1],[1,-1]].map(([a,b])=>AT[key(t.q+a,t.r+b)]).filter(Boolean));
@@ -234,7 +238,7 @@ FW.paint=(dt,st)=>{dt=Math.min(.1,dt);tt+=dt;uT.value=calm?0:tt;const at=st.at,s
  if(lookN!==at){lookN=at;planting(at);backdrop(at);fields.forEach(f=>{f.c=-1});first=true}if(seasN!==s||nPl!==st.plots.length){seasN=s;nPl=st.plots.length;tint(at,s)}
  /* 哪些地塊要出現：有用到的，加上它們的鄰居 */
  ALL.forEach(t=>t.want=0);const use=t=>{t.want=1;t.nb.forEach(n=>{if(n.d<3)n.want=1})};st.plots.forEach((_,i)=>use(fields[i].t));sites.house.t.want=1;
- const U=st.u;for(const k in sites){const l=k==='house'||k==='pond'&&(st.plots.length>3)?1:k==='pond'?0:U[k]||0;swap(sites[k],k==='soil'?Math.ceil(l/4)*4:k==='mk'?Math.min(8,l):k==='sense'?l:k==='brand'?l>3?4:l?1:0:l?1:0,()=>BLD[k](sites[k].l));if(l)sites[k].t.want=1}
+ const U=st.u;for(const k in sites){const l=k==='house'||k==='pond'&&(st.plots.length>3)?1:k==='pond'?0:U[k]||0;swap(sites[k],k==='proc'?(l?2+(st.pr??-1):0):k==='soil'?Math.ceil(l/4)*4:k==='mk'?Math.min(8,l):k==='sense'?l:k==='brand'?l>3?4:l?1:0:l?1:0,()=>BLD[k](sites[k].l));if(l)sites[k].t.want=1}
  st.sh.forEach((l,i)=>{swap(shops[i],l,()=>stall(i,l>1));if(l){shops[i].t.want=1;shops[i].t.nb.forEach(n=>{if(n.d===2)n.want=1})}});if(st.plots.length>6)for(const k of['-3,3','-2,3','-1,3','0,3'])if(AT[k])AT[k].want=1;if(st.plots.length>7)ALL.forEach(t=>{if(t.d===3&&t.nb.filter(n=>n.want&&n.d<3).length>1&&(t.i%3===0))t.want=1});
  let mvg=dirty;let x0=99,x1=-99,z0=99,z1=-99;ALL.forEach(t=>{if(t.want){x0=Math.min(x0,t.x);x1=Math.max(x1,t.x);z0=Math.min(z0,t.z);z1=Math.max(z1,t.z)}});const cx=(x0+x1)/2,cz=(z0+z1)/2,span=Math.max(...ALL.map(t=>t.want?Math.hypot(t.x-cx,(t.z-cz)*.92):0));ALL.forEach(t=>{const w=t.want;if(first)t.up=w;else if(Math.abs(t.up-w)>.002){t.up+=(w-t.up)*Math.min(1,dt*3.5);if(Math.abs(t.up-w)<.004)t.up=w;mvg=true}});dirty=false;if(mvg)layout();
  for(const o of[...Object.values(sites),...shops])if(o.m){o.p=Math.max(0,o.p-dt*1.7);const e=o.p;o.m.scale.set(1-.18*Math.sin(e*PI*2)*e,1+.32*Math.sin(e*PI*3)*e,1-.18*Math.sin(e*PI*2)*e)}
